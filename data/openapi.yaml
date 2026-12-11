@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: API Vigilo
-  version: 0.0.26
+  version: 0.0.42
   description: |
     API REST des instances [vigilo-backend](https://github.com/jesuisundesdeux/vigilo-backend).
 
@@ -85,6 +85,25 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Category' }
+  /get_usertypes.php:
+    get:
+      tags: [Configuration]
+      summary: Types d'usager de l'instance
+      description: |
+        Backend ≥ 0.0.42. Liste des types d'usager (profil de déplacement concerné par une observation :
+        piéton, cycliste, PMR, VÉLI…) propres à l'instance : pas de liste nationale. Les types désactivés par
+        l'instance ont `utdisable: 1` (ils restent listés pour nommer les observations existantes) ; les types
+        propres à l'instance ont `utcustom: 1` (numéros à partir de 1000). Réponse mise en cache 5 minutes. Sur une
+        instance antérieure, la route répond 404 : le client masque alors le champ « type d'usager ».
+      operationId: getUsertypes
+      responses:
+        '200':
+          description: Types d'usager
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usertype' }
   /get_banner.php:
     get:
       tags: [Configuration]
@@ -134,6 +153,11 @@ paths:
           description: Filtre par catégorie ; plusieurs identifiants séparés par des virgules
           schema: { type: string }
           example: '2,3'
+        - name: ut
+          in: query
+          description: Filtre par type d'usager ; plusieurs identifiants séparés par des virgules (backend ≥ 0.0.42)
+          schema: { type: string }
+          example: '1,2'
         - name: status
           in: query
           description: Filtre par statut de résolution (voir `Issue.status`)
@@ -319,6 +343,18 @@ paths:
                 scope: { type: string }
                 cityid: { type: integer, description: Identifiant de la commune (backend ≥ 0.0.13) }
                 cityname: { type: string, description: Nom de la commune (backend ≥ 0.0.13) }
+                usertypes:
+                  type: string
+                  description: >-
+                    Identifiants de [types d'usager](#/components/schemas/Usertype) séparés par des virgules
+                    (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs (sinon 400
+                    `USERTYPEREQUIRED`) ; attribué d'office quand un seul l'est. Ids inconnus ou désactivés ignorés.
+                  example: '1,2'
+                end_estimated:
+                  type: integer
+                  description: >-
+                    Date de fin estimée, timestamp Unix en millisecondes (13 chiffres) ou en secondes, `0` pour
+                    aucune (backend ≥ 0.0.42). Sans ce champ, le défaut configuré pour la catégorie s'applique.
       responses:
         '200':
           description: Observation créée
@@ -556,6 +592,16 @@ components:
         catresolvable: { type: boolean, description: "Les citoyens peuvent déclarer l'observation résolue" }
         catdisable: { type: boolean, description: "Catégorie à ne plus proposer (facultatif)" }
         catcustom: { type: boolean, description: "Catégorie propre à l'instance (facultatif ; backend ≥ 0.0.23)" }
+    Usertype:
+      type: object
+      description: "Type d'usager (profil de déplacement) propre à l'instance (backend ≥ 0.0.42)"
+      properties:
+        utid: { type: integer }
+        utname: { type: string }
+        utname_en_US: { type: string, description: "Nom en anglais (facultatif)" }
+        utorder: { type: integer, description: "Ordre d'affichage" }
+        utcustom: { type: boolean, description: "Type propre à l'instance (1), sinon national (numéros propres à partir de 1000)" }
+        utdisable: { type: boolean, description: "Type désactivé par l'instance (1), à ne plus proposer (facultatif)" }
     City:
       type: object
       properties:
@@ -603,6 +649,11 @@ components:
         categorie: { type: string, description: Identifiant de catégorie }
         approved: { type: string, description: "0 : à modérer ; 1 : approuvée ; 2 : refusée" }
         cityname: { type: string, description: "Nom de la ville, absent si inconnu (backend ≥ 0.0.13)" }
+        usertypes:
+          type: array
+          description: "Identifiants de types d'usager (backend ≥ 0.0.42) ; tableau vide pour une observation sans type (en CSV, ids séparés par `|`)"
+          items: { type: integer }
+        end_estimated: { type: integer, description: "Date de fin estimée (timestamp Unix en secondes), `0` = aucune (backend ≥ 0.0.42)" }
         distance: { type: number, description: "Distance en mètres au point `lat`/`lon` (uniquement avec `lat`/`lon`/`radius`)" }
         archived: { type: integer, description: "1 : archivée, 0 sinon (uniquement avec `archived=1`, backend ≥ 0.0.29)" }
     IssueFeatureCollection:
