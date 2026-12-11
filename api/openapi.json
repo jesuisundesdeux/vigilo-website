@@ -248,6 +248,10 @@
             "description": "Distance en mètres au point `lat`/`lon` (uniquement avec `lat`/`lon`/`radius`)",
             "type": "number"
           },
+          "end_estimated": {
+            "description": "Date de fin estimée (timestamp Unix en secondes), `0` = aucune (backend ≥ 0.0.42)",
+            "type": "integer"
+          },
           "explanation": {
             "type": "string"
           },
@@ -266,6 +270,13 @@
           "token": {
             "example": "52299F01",
             "type": "string"
+          },
+          "usertypes": {
+            "description": "Identifiants de types d'usager (backend ≥ 0.0.42) ; tableau vide pour une observation sans type (en CSV, ids séparés par `|`)",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -370,6 +381,34 @@
           }
         },
         "type": "object"
+      },
+      "Usertype": {
+        "description": "Type d'usager (profil de déplacement) propre à l'instance (backend ≥ 0.0.42)",
+        "properties": {
+          "utcustom": {
+            "description": "Type propre à l'instance (1), sinon national (numéros propres à partir de 1000)",
+            "type": "boolean"
+          },
+          "utdisable": {
+            "description": "Type désactivé par l'instance (1), à ne plus proposer (facultatif)",
+            "type": "boolean"
+          },
+          "utid": {
+            "type": "integer"
+          },
+          "utname": {
+            "type": "string"
+          },
+          "utname_en_US": {
+            "description": "Nom en anglais (facultatif)",
+            "type": "string"
+          },
+          "utorder": {
+            "description": "Ordre d'affichage",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       }
     }
   },
@@ -380,7 +419,7 @@
       "url": "https://github.com/jesuisundesdeux/vigilo-backend/blob/master/LICENSE"
     },
     "title": "API Vigilo",
-    "version": "0.0.26"
+    "version": "0.0.42"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -620,6 +659,10 @@
                     "example": "3.8772",
                     "type": "string"
                   },
+                  "end_estimated": {
+                    "description": "Date de fin estimée, timestamp Unix en millisecondes (13 chiffres) ou en secondes, `0` pour aucune (backend ≥ 0.0.42). Sans ce champ, le défaut configuré pour la catégorie s'applique.",
+                    "type": "integer"
+                  },
                   "explanation": {
                     "type": "string"
                   },
@@ -632,6 +675,11 @@
                   },
                   "token": {
                     "description": "Uniquement pour modifier une observation (avec `key`)",
+                    "type": "string"
+                  },
+                  "usertypes": {
+                    "description": "Identifiants de [types d'usager](#/components/schemas/Usertype) séparés par des virgules (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs (sinon 400 `USERTYPEREQUIRED`) ; attribué d'office quand un seul l'est. Ids inconnus ou désactivés ignorés.",
+                    "example": "1,2",
                     "type": "string"
                   },
                   "version": {
@@ -950,6 +998,15 @@
             }
           },
           {
+            "description": "Filtre par type d'usager ; plusieurs identifiants séparés par des virgules (backend ≥ 0.0.42)",
+            "example": "1,2",
+            "in": "query",
+            "name": "ut",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Filtre par statut de résolution (voir `Issue.status`)",
             "in": "query",
             "name": "status",
@@ -1237,6 +1294,31 @@
           }
         },
         "summary": "Informations sur le scope (territoire)",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/get_usertypes.php": {
+      "get": {
+        "description": "Backend ≥ 0.0.42. Liste des types d'usager (profil de déplacement concerné par une observation :\npiéton, cycliste, PMR, VÉLI…) propres à l'instance : pas de liste nationale. Les types désactivés par\nl'instance ont `utdisable: 1` (ils restent listés pour nommer les observations existantes) ; les types\npropres à l'instance ont `utcustom: 1` (numéros à partir de 1000). Réponse mise en cache 5 minutes. Sur une\ninstance antérieure, la route répond 404 : le client masque alors le champ « type d'usager ».\n",
+        "operationId": "getUsertypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Usertype"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Types d'usager"
+          }
+        },
+        "summary": "Types d'usager de l'instance",
         "tags": [
           "Configuration"
         ]
