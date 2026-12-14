@@ -153,6 +153,18 @@
             "description": "Catégorie à ne plus proposer (facultatif)",
             "type": "boolean"
           },
+          "catenddatedays": {
+            "description": "Délai en jours du défaut de date de fin (présent avec `catenddatemode` ; backend ≥ 0.0.43)",
+            "type": "integer"
+          },
+          "catenddatemode": {
+            "description": "Défaut de date de fin estimée : délai depuis l'observation (`obs`) ou depuis la publication (`pub`) ; absent si aucun (backend ≥ 0.0.43)",
+            "enum": [
+              "obs",
+              "pub"
+            ],
+            "type": "string"
+          },
           "catid": {
             "type": "integer"
           },
@@ -166,6 +178,13 @@
           "catresolvable": {
             "description": "Les citoyens peuvent déclarer l'observation résolue",
             "type": "boolean"
+          },
+          "catusertypes": {
+            "description": "Identifiants de types d'usager concernés par la catégorie (facultatif ; absent ou vide = tous ; backend ≥ 0.0.43)",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -270,6 +289,13 @@
           "token": {
             "example": "52299F01",
             "type": "string"
+          },
+          "usersubtypes": {
+            "description": "Identifiants de sous-types de types d'usager (backend ≥ 0.0.43) ; tableau vide pour une observation sans sous-type (en CSV, ids séparés par `|`)",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           },
           "usertypes": {
             "description": "Identifiants de types d'usager (backend ≥ 0.0.42) ; tableau vide pour une observation sans type (en CSV, ids séparés par `|`)",
@@ -382,11 +408,31 @@
         },
         "type": "object"
       },
+      "Subtype": {
+        "description": "Sous-type d'un type d'usager (backend ≥ 0.0.43)",
+        "properties": {
+          "stdisable": {
+            "description": "Sous-type désactivé par l'instance (1), à ne plus proposer (facultatif)",
+            "type": "boolean"
+          },
+          "stid": {
+            "type": "integer"
+          },
+          "stname": {
+            "type": "string"
+          },
+          "stname_en_US": {
+            "description": "Nom en anglais (facultatif)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Usertype": {
-        "description": "Type d'usager (profil de déplacement) propre à l'instance (backend ≥ 0.0.42)",
+        "description": "Type d'usager (profil de déplacement). National depuis le backend 0.0.43 (backend ≥ 0.0.42)",
         "properties": {
           "utcustom": {
-            "description": "Type propre à l'instance (1), sinon national (numéros propres à partir de 1000)",
+            "description": "Type propre à l'instance (1), sinon national. Depuis 0.0.43 les types nationaux ont `false` ; les types propres (numéros à partir de 1000) restent listés",
             "type": "boolean"
           },
           "utdisable": {
@@ -406,6 +452,13 @@
           "utorder": {
             "description": "Ordre d'affichage",
             "type": "integer"
+          },
+          "utsubtypes": {
+            "description": "Sous-types du type (absent si aucun ; backend ≥ 0.0.43)",
+            "items": {
+              "$ref": "#/components/schemas/Subtype"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -419,7 +472,7 @@
       "url": "https://github.com/jesuisundesdeux/vigilo-backend/blob/master/LICENSE"
     },
     "title": "API Vigilo",
-    "version": "0.0.42"
+    "version": "0.0.43"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -677,8 +730,13 @@
                     "description": "Uniquement pour modifier une observation (avec `key`)",
                     "type": "string"
                   },
+                  "usersubtypes": {
+                    "description": "Identifiants de sous-types séparés par des virgules (backend ≥ 0.0.43). Un sous-type n'est conservé que si son type parent est présent dans `usertypes` (sinon 400 `USERSUBTYPENOTALLOWED`) ; ids inconnus ou désactivés ignorés.",
+                    "example": "101,103",
+                    "type": "string"
+                  },
                   "usertypes": {
-                    "description": "Identifiants de [types d'usager](#/components/schemas/Usertype) séparés par des virgules (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs (sinon 400 `USERTYPEREQUIRED`) ; attribué d'office quand un seul l'est. Ids inconnus ou désactivés ignorés.",
+                    "description": "Identifiants de [types d'usager](#/components/schemas/Usertype) séparés par des virgules (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs, compte tenu de la restriction de la catégorie (sinon 400 `USERTYPEREQUIRED`) ; attribué d'office quand un seul l'est. Ids inconnus ou désactivés ignorés ; un type interdit par la catégorie est refusé (400 `USERTYPENOTALLOWED`, backend ≥ 0.0.43).",
                     "example": "1,2",
                     "type": "string"
                   },
@@ -1301,7 +1359,7 @@
     },
     "/get_usertypes.php": {
       "get": {
-        "description": "Backend ≥ 0.0.42. Liste des types d'usager (profil de déplacement concerné par une observation :\npiéton, cycliste, PMR, VÉLI…) propres à l'instance : pas de liste nationale. Les types désactivés par\nl'instance ont `utdisable: 1` (ils restent listés pour nommer les observations existantes) ; les types\npropres à l'instance ont `utcustom: 1` (numéros à partir de 1000). Réponse mise en cache 5 minutes. Sur une\ninstance antérieure, la route répond 404 : le client masque alors le champ « type d'usager ».\n",
+        "description": "Backend ≥ 0.0.42. Liste des types d'usager (profil de déplacement concerné par une observation :\npiéton, cycliste, VÉLI…). Depuis le backend 0.0.43, la liste de référence est **nationale**\n([vigilo-conf](https://raw.githubusercontent.com/jesuisundesdeux/vigilo-conf/main/main/usertypelist.json)) :\n`utcustom` vaut `false` pour un type national, et un type peut porter des **sous-types** (`utsubtypes`).\nLes types désactivés par l'instance ont `utdisable: 1` (ils restent listés pour nommer les observations\nexistantes) ; les types propres à l'instance créés avant 0.0.43 ont `utcustom: 1` (numéros à partir de 1000),\ndésactivables mais plus modifiables. Réponse mise en cache 5 minutes. Sur une instance antérieure à 0.0.42,\nla route répond 404 : le client masque alors le champ « type d'usager ».\n",
         "operationId": "getUsertypes",
         "responses": {
           "200": {
