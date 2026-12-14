@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: API Vigilo
-  version: 0.0.42
+  version: 0.0.43
   description: |
     API REST des instances [vigilo-backend](https://github.com/jesuisundesdeux/vigilo-backend).
 
@@ -91,10 +91,13 @@ paths:
       summary: Types d'usager de l'instance
       description: |
         Backend ≥ 0.0.42. Liste des types d'usager (profil de déplacement concerné par une observation :
-        piéton, cycliste, PMR, VÉLI…) propres à l'instance : pas de liste nationale. Les types désactivés par
-        l'instance ont `utdisable: 1` (ils restent listés pour nommer les observations existantes) ; les types
-        propres à l'instance ont `utcustom: 1` (numéros à partir de 1000). Réponse mise en cache 5 minutes. Sur une
-        instance antérieure, la route répond 404 : le client masque alors le champ « type d'usager ».
+        piéton, cycliste, VÉLI…). Depuis le backend 0.0.43, la liste de référence est **nationale**
+        ([vigilo-conf](https://raw.githubusercontent.com/jesuisundesdeux/vigilo-conf/main/main/usertypelist.json)) :
+        `utcustom` vaut `false` pour un type national, et un type peut porter des **sous-types** (`utsubtypes`).
+        Les types désactivés par l'instance ont `utdisable: 1` (ils restent listés pour nommer les observations
+        existantes) ; les types propres à l'instance créés avant 0.0.43 ont `utcustom: 1` (numéros à partir de 1000),
+        désactivables mais plus modifiables. Réponse mise en cache 5 minutes. Sur une instance antérieure à 0.0.42,
+        la route répond 404 : le client masque alors le champ « type d'usager ».
       operationId: getUsertypes
       responses:
         '200':
@@ -347,9 +350,18 @@ paths:
                   type: string
                   description: >-
                     Identifiants de [types d'usager](#/components/schemas/Usertype) séparés par des virgules
-                    (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs (sinon 400
-                    `USERTYPEREQUIRED`) ; attribué d'office quand un seul l'est. Ids inconnus ou désactivés ignorés.
+                    (backend ≥ 0.0.42). Obligatoire quand l'instance a plusieurs types actifs, compte tenu de la
+                    restriction de la catégorie (sinon 400 `USERTYPEREQUIRED`) ; attribué d'office quand un seul
+                    l'est. Ids inconnus ou désactivés ignorés ; un type interdit par la catégorie est refusé (400
+                    `USERTYPENOTALLOWED`, backend ≥ 0.0.43).
                   example: '1,2'
+                usersubtypes:
+                  type: string
+                  description: >-
+                    Identifiants de sous-types séparés par des virgules (backend ≥ 0.0.43). Un sous-type n'est
+                    conservé que si son type parent est présent dans `usertypes` (sinon 400 `USERSUBTYPENOTALLOWED`) ;
+                    ids inconnus ou désactivés ignorés.
+                  example: '101,103'
                 end_estimated:
                   type: integer
                   description: >-
@@ -592,16 +604,34 @@ components:
         catresolvable: { type: boolean, description: "Les citoyens peuvent déclarer l'observation résolue" }
         catdisable: { type: boolean, description: "Catégorie à ne plus proposer (facultatif)" }
         catcustom: { type: boolean, description: "Catégorie propre à l'instance (facultatif ; backend ≥ 0.0.23)" }
+        catenddatemode: { type: string, enum: [obs, pub], description: "Défaut de date de fin estimée : délai depuis l'observation (`obs`) ou depuis la publication (`pub`) ; absent si aucun (backend ≥ 0.0.43)" }
+        catenddatedays: { type: integer, description: "Délai en jours du défaut de date de fin (présent avec `catenddatemode` ; backend ≥ 0.0.43)" }
+        catusertypes:
+          type: array
+          description: "Identifiants de types d'usager concernés par la catégorie (facultatif ; absent ou vide = tous ; backend ≥ 0.0.43)"
+          items: { type: integer }
     Usertype:
       type: object
-      description: "Type d'usager (profil de déplacement) propre à l'instance (backend ≥ 0.0.42)"
+      description: "Type d'usager (profil de déplacement). National depuis le backend 0.0.43 (backend ≥ 0.0.42)"
       properties:
         utid: { type: integer }
         utname: { type: string }
         utname_en_US: { type: string, description: "Nom en anglais (facultatif)" }
         utorder: { type: integer, description: "Ordre d'affichage" }
-        utcustom: { type: boolean, description: "Type propre à l'instance (1), sinon national (numéros propres à partir de 1000)" }
+        utcustom: { type: boolean, description: "Type propre à l'instance (1), sinon national. Depuis 0.0.43 les types nationaux ont `false` ; les types propres (numéros à partir de 1000) restent listés" }
         utdisable: { type: boolean, description: "Type désactivé par l'instance (1), à ne plus proposer (facultatif)" }
+        utsubtypes:
+          type: array
+          description: "Sous-types du type (absent si aucun ; backend ≥ 0.0.43)"
+          items: { $ref: '#/components/schemas/Subtype' }
+    Subtype:
+      type: object
+      description: "Sous-type d'un type d'usager (backend ≥ 0.0.43)"
+      properties:
+        stid: { type: integer }
+        stname: { type: string }
+        stname_en_US: { type: string, description: "Nom en anglais (facultatif)" }
+        stdisable: { type: boolean, description: "Sous-type désactivé par l'instance (1), à ne plus proposer (facultatif)" }
     City:
       type: object
       properties:
@@ -652,6 +682,10 @@ components:
         usertypes:
           type: array
           description: "Identifiants de types d'usager (backend ≥ 0.0.42) ; tableau vide pour une observation sans type (en CSV, ids séparés par `|`)"
+          items: { type: integer }
+        usersubtypes:
+          type: array
+          description: "Identifiants de sous-types de types d'usager (backend ≥ 0.0.43) ; tableau vide pour une observation sans sous-type (en CSV, ids séparés par `|`)"
           items: { type: integer }
         end_estimated: { type: integer, description: "Date de fin estimée (timestamp Unix en secondes), `0` = aucune (backend ≥ 0.0.42)" }
         distance: { type: number, description: "Distance en mètres au point `lat`/`lon` (uniquement avec `lat`/`lon`/`radius`)" }
