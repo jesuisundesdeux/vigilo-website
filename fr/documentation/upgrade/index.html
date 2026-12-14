@@ -39,12 +39,14 @@ sont pas lus, ajoutez :</p><div class=highlight><pre tabindex=0 style=color:#f8f
 0.0.24 à la 0.0.31) : un webhook ne suit plus qu&rsquo;un événement. Ces webhooks continuent d&rsquo;être envoyés et sont
 signalés dans la page Webhooks ; les scinder (un webhook par événement) avant de les modifier, car l&rsquo;enregistrement
 du formulaire ne garde qu&rsquo;un événement.</li></ul><h4 id=vers-0-0-34-et-suivantes>Vers 0.0.34 et suivantes</h4><ul><li>Vérifiez que l&rsquo;<strong>adresse de l&rsquo;instance</strong> est renseignée (Configuration, <code>vigilo_urlbase</code>) : les liens pour choisir
-un mot de passe l&rsquo;utilisent.</li></ul><h4 id=vers-0-0-42-et-suivantes-facultatif>Vers 0.0.42 et suivantes (facultatif)</h4><p>La migration ajoute, sans aucune action requise, le champ <strong>type d&rsquo;usager</strong> (page admin « Types d&rsquo;usager »,
-pré-remplie avec Piéton, Cycliste, PMR, VÉLI — tous actifs) et la <strong>date de fin estimée</strong> des observations. Selon
-l&rsquo;usage de l&rsquo;instance :</p><ul><li><strong>Types d&rsquo;usager</strong> : désactivez ceux qui ne vous concernent pas (gardez-en au moins un), ajoutez les vôtres, et —
-si des applications mobiles anciennes créent encore des observations — choisissez un <strong>type par défaut</strong> (elles
-n&rsquo;envoient pas encore le champ ; sinon ces observations restent sans type). Les observations existantes n&rsquo;ont aucun
-type : affectez-les en lot depuis la page Observations si besoin.</li><li><strong>Dates de fin</strong> : pour qu&rsquo;une date de fin estimée soit proposée automatiquement, réglez un défaut par catégorie
+un mot de passe l&rsquo;utilisent.</li></ul><h4 id=vers-0-0-42-et-suivantes-facultatif>Vers 0.0.42 et suivantes (facultatif)</h4><p>La migration ajoute, sans aucune action requise, le champ <strong>type d&rsquo;usager</strong> (page admin « Types d&rsquo;usager ») et la
+<strong>date de fin estimée</strong> des observations. Depuis la <strong>0.0.43</strong>, la liste des types d&rsquo;usager (avec leurs <strong>sous-types</strong>)
+est <strong>nationale</strong> (partagée via vigilo-conf, comme les catégories). Selon l&rsquo;usage de l&rsquo;instance :</p><ul><li><strong>Types d&rsquo;usager</strong> : la liste nationale est active par défaut ; <strong>désactivez</strong> les types ou sous-types qui ne vous
+concernent pas (gardez au moins un type actif). Si des applications mobiles anciennes créent encore des observations,
+choisissez un <strong>type par défaut</strong> (elles n&rsquo;envoient pas le champ ; sinon ces observations restent sans type). Vous
+pouvez aussi <strong>restreindre les types d&rsquo;usager par catégorie</strong> (bouton « Types d&rsquo;usager » sur une catégorie propre à
+l&rsquo;instance). Les types propres créés avec 0.0.42 restent listés et désactivables, mais ne peuvent plus être créés ni
+renommés. Les observations existantes n&rsquo;ont aucun type : affectez-les en lot depuis la page Observations si besoin.</li><li><strong>Dates de fin</strong> : pour qu&rsquo;une date de fin estimée soit proposée automatiquement, réglez un défaut par catégorie
 (page « Catégories » : délai depuis la date d&rsquo;observation ou de publication).</li></ul><h3 id=publier-une-version-mainteneurs>Publier une version (mainteneurs)</h3><p>Voir le <a href=https://github.com/jesuisundesdeux/vigilo-backend/blob/master/doc/GUIDE_CONTRIBUTION.md#publier-une-version>guide du contributeur</a>.</p><h2 id=mise-à-jour-des-versions-antérieures-à-0-0-22>Mise à jour des versions antérieures à 0.0.22</h2><p>Versions prises en charge : <strong>0.0.17 et suivantes</strong>. Une instance plus ancienne (aucune n&rsquo;est en service) doit d&rsquo;abord
 passer en 0.0.17 avec le code et les migrations du tag <code>v0.0.31</code>, le dernier qui les contient ; à partir de la 0.0.32,
 une base plus ancienne que la 0.0.17 est refusée, sans être modifiée.</p><p>Avant de mettre à jour désactiver INNODB STRICT MODE en lancant MySQL CLI:</p><pre tabindex=0><code>SET SESSION innodb_strict_mode=OFF;
