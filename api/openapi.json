@@ -1432,20 +1432,12 @@
       "url": "https://vigilo.placeauvelo.org"
     },
     {
-      "description": "Lorient Agglo — scope 56_lorient",
-      "url": "https://vigilo.claav.fr"
-    },
-    {
       "description": "Nantes Métropole — scope 44_nantesmetropole",
       "url": "https://vigilo.placeauvelo-nantes.fr"
     },
     {
       "description": "Paris Saclay — scope 91_parissaclay",
       "url": "https://api.vigilo-parissaclay.mdb-idf.org"
-    },
-    {
-      "description": "Pays de Châteaugiron — scope 35_Chateaugiron",
-      "url": "https://pouliquen.net/vigilo"
     },
     {
       "description": "Périgueux Agglo — scope 24_AggloPgx",
