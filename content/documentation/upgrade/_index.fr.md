@@ -82,7 +82,9 @@ mise à jour ne demande une action que dans les cas ci-dessous. Les nouveautés 
 | 0.0.17 à 0.0.21 | 0.0.22 | Mise à jour manuelle (ci-dessous) |
 | 0.0.22 à 0.0.31 | 0.0.32 et suivantes | Docker : `WATCHTOWER_TOKEN` ; à vérifier : webhooks à plusieurs événements (ci-dessous) |
 | 0.0.32, 0.0.33 | 0.0.34 et suivantes | Vérifier l'adresse de l'instance (ci-dessous) |
-| 0.0.34 et suivantes | dernière version | Aucune |
+| 0.0.34 à 0.0.41 | 0.0.42 et suivantes | Facultatif : régler les types d'usager et les dates de fin (ci-dessous) |
+| 0.0.42, 0.0.43 | 0.0.44 et suivantes | Noter les clés API dont on aura encore besoin (ci-dessous) |
+| 0.0.44 et suivantes | dernière version | Aucune |
 
 Une mise à jour qui saute plusieurs versions cumule leurs actions.
 
@@ -118,6 +120,35 @@ Une mise à jour qui saute plusieurs versions cumule leurs actions.
 
 - Vérifiez que l'**adresse de l'instance** est renseignée (Configuration, `vigilo_urlbase`) : les liens pour choisir
   un mot de passe l'utilisent.
+
+#### Vers 0.0.44 et suivantes
+
+- **Installation classique** : ouvrez une fois l'accueil de l'admin après la mise à jour. Les sauvegardes faites par les
+  versions précédentes sont alors déplacées hors du site web quand c'est possible (emplacement indiqué dans la page
+  « Mises à jour » quand une nouvelle version est proposée).
+- **Clés API** : elles continuent de fonctionner, mais ne peuvent plus être affichées après la mise à jour (seule une
+  empreinte est enregistrée). Si vous devez en retransmettre une, copiez-la avant, dans la page « Comptes » ; sinon,
+  une clé perdue se remplace avec « Générer une nouvelle clé ».
+- **Retour en arrière** : restaurez aussi la sauvegarde de la base (les versions précédentes ne reconnaissent pas les
+  empreintes).
+- **À vérifier** : si l'accueil de l'admin affiche « Proxy inverse non déclaré », suivez l'indication donnée.
+- **Facultatif** : activez la double authentification de votre compte (lien sous votre login) et les limites d'envoi de
+  photos (page « Configuration », désactivées par défaut).
+
+#### Vers 0.0.42 et suivantes (facultatif)
+
+La migration ajoute, sans aucune action requise, le champ **type d'usager** (page admin « Types d'usager ») et la
+**date de fin estimée** des observations. Depuis la **0.0.43**, la liste des types d'usager (avec leurs **sous-types**)
+est **nationale** (partagée via vigilo-conf, comme les catégories). Selon l'usage de l'instance :
+
+- **Types d'usager** : la liste nationale est active par défaut ; **désactivez** les types ou sous-types qui ne vous
+  concernent pas (gardez au moins un type actif). Si des applications mobiles anciennes créent encore des observations,
+  choisissez un **type par défaut** (elles n'envoient pas le champ ; sinon ces observations restent sans type). Vous
+  pouvez aussi **restreindre les types d'usager par catégorie** (bouton « Types d'usager » sur une catégorie propre à
+  l'instance). Les types propres créés avec 0.0.42 restent listés et désactivables, mais ne peuvent plus être créés ni
+  renommés. Les observations existantes n'ont aucun type : affectez-les en lot depuis la page Observations si besoin.
+- **Dates de fin** : pour qu'une date de fin estimée soit proposée automatiquement, réglez un défaut par catégorie
+  (page « Catégories » : délai depuis la date d'observation ou de publication).
 
 ### Publier une version (mainteneurs)
 

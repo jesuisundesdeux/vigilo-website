@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: API Vigilo
-  version: 0.0.43
+  version: 0.0.44
   description: |
     API REST des instances [vigilo-backend](https://github.com/jesuisundesdeux/vigilo-backend).
 
@@ -234,6 +234,7 @@ paths:
           in: query
           description: Clé admin/modérateur (backend ≥ 0.0.13) - observations à modérer et résolues masquées
           schema: { type: string }
+        - $ref: '#/components/parameters/keyHeader'
       responses:
         '200':
           description: Observations
@@ -264,6 +265,8 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 1024 }
           example: 800
         - $ref: '#/components/parameters/keyOptional'
+        - $ref: '#/components/parameters/keyHeader'
+        - $ref: '#/components/parameters/photoPass'
         - $ref: '#/components/parameters/secretidOptional'
       responses:
         '200':
@@ -279,7 +282,7 @@ paths:
       summary: Photo originale de l'observation
       description: |
         Photo de l'observation (ou de sa résolution avec `type=resolution`). Accessible pour les
-        observations approuvées et les résolutions, ou avec une clé admin/modérateur, ou avec un lien signé
+        observations approuvées et les résolutions (validées seulement, depuis le backend 0.0.44), ou avec une clé admin/modérateur, ou avec un lien signé
         `exp` + `sig` (variable `{{photo_full_url}}` des webhooks, backend ≥ 0.0.26) ; 403 `NOTALLOWED` sinon
         (version pixelisée : `generate_panel.php`). Pas de photo : 404 `PHOTONOTFOUND` (backend ≥ 0.0.23).
       operationId: getPhoto
@@ -290,6 +293,8 @@ paths:
           description: Photo de l'observation ou de la résolution (backend ≥ 0.0.14)
           schema: { type: string, enum: [obs, resolution], default: obs }
         - $ref: '#/components/parameters/keyOptional'
+        - $ref: '#/components/parameters/keyHeader'
+        - $ref: '#/components/parameters/photoPass'
         - name: exp
           in: query
           description: "Lien signé : date d'expiration (timestamp Unix), avec `sig` (backend ≥ 0.0.26)"
@@ -307,6 +312,32 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /get_resolutions.php:
+    get:
+      tags: [Observations]
+      summary: Suivi des résolutions d'une observation
+      description: |
+        Résolutions d'une observation publiée, la plus avancée d'abord, avec l'historique des états et les autres
+        observations concernées (backend ≥ 0.0.44). La photo n'est indiquée qu'une fois la résolution validée (statut 1) ;
+        le commentaire est vide pour une résolution seulement indiquée comme résolue (statut 4). Observation inconnue ou
+        non publiée : 404 `TOKENNOTFOUND`.
+      operationId: getResolutions
+      parameters:
+        - $ref: '#/components/parameters/token'
+      responses:
+        '200':
+          description: Résolutions de l'observation (liste vide s'il n'y en a pas)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, example: 4F2A9C1B }
+                  resolutions:
+                    type: array
+                    items: { $ref: '#/components/schemas/Resolution' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /create_issue.php:
     post:
       tags: [Contribution]
@@ -318,9 +349,12 @@ paths:
         Avec `token` et une clé admin/modérateur, modifie une observation existante. Les coordonnées doivent être
         dans le rectangle du scope. Limitation par IP (backend ≥ 0.0.22) : 429 `RATELIMITED` avec
         `Retry-After: 600` au-delà du seuil de l'instance sur 10 minutes, sauf avec une clé admin/modérateur.
+        Backend ≥ 0.0.44 : 400 `PARAMINVALID` si les coordonnées ne sont pas des nombres, si la date est antérieure à 2000
+        ou à plus d'un jour dans le futur, ou si la catégorie est inconnue.
       operationId: createIssue
       parameters:
         - $ref: '#/components/parameters/keyOptional'
+        - $ref: '#/components/parameters/keyHeader'
       requestBody:
         required: true
         content:
@@ -340,7 +374,7 @@ paths:
                     code postal et pays retirés, ville reconnue sans tenir compte des accents ni de « St » / « Saint », ou par son
                     code postal
                 comment: { type: string, maxLength: 50, description: "Remarque courte (tronquée à 50 caractères)" }
-                explanation: { type: string }
+                explanation: { type: string, description: "Coupée à 1 000 caractères à la création (backend ≥ 0.0.44)" }
                 time: { type: integer, description: "Timestamp Unix en millisecondes (13 chiffres) ou en secondes" }
                 version: { type: string, description: Version du client }
                 scope: { type: string }
@@ -390,7 +424,9 @@ paths:
         JPEG uniquement, réduit à 1024 × 1024 pixels au plus ; remplace la photo précédente. Une observation
         approuvée ne peut plus changer de photo sans clé admin/modérateur (403 `ALREADYAPPROVED`, backend ≥ 0.0.22).
         Si l'instance a un serveur de floutage, visages et plaques sont masqués avant l'enregistrement (en-tête
-        `X-Vigilo-Blur: done`, ou `failed` : photo enregistrée telle qu'envoyée).
+        `X-Vigilo-Blur: done`, ou `failed` : photo enregistrée telle qu'envoyée). Depuis le backend 0.0.44, l'instance peut limiter le nombre de photos par IP
+        (429 `RATELIMITED`) et leurs dimensions (400 `PHOTOTOOLARGE`) ; la photo
+        d'une résolution déjà traitée ne peut plus être remplacée sans clé admin/modérateur (403 `ALREADYAPPROVED`).
       operationId: addImage
       parameters:
         - $ref: '#/components/parameters/token'
@@ -411,6 +447,7 @@ paths:
           in: query
           description: Clé admin/modérateur, pour remplacer la photo d'une observation approuvée (backend ≥ 0.0.22)
           schema: { type: string }
+        - $ref: '#/components/parameters/keyHeader'
       requestBody:
         required: true
         content:
@@ -431,6 +468,7 @@ paths:
         '200': { $ref: '#/components/responses/Status' }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
         '500': { $ref: '#/components/responses/Error' }
   /create_resolution.php:
     post:
@@ -443,6 +481,7 @@ paths:
       operationId: createResolution
       parameters:
         - $ref: '#/components/parameters/keyOptional'
+        - $ref: '#/components/parameters/keyHeader'
       requestBody:
         required: true
         content:
@@ -451,7 +490,7 @@ paths:
               type: object
               required: [time, tokenlist]
               properties:
-                tokenlist: { type: string, description: "Tokens des observations résolues, séparés par des virgules" }
+                tokenlist: { type: string, description: "Tokens des observations résolues, séparés par des virgules (50 au plus sans clé admin/modérateur, sinon 400 `TOOMANYOBSERVATIONS`, backend ≥ 0.0.44)" }
                 comment: { type: string, maxLength: 50 }
                 time: { type: integer, description: "Timestamp Unix en millisecondes ou en secondes" }
                 version: { type: string }
@@ -478,9 +517,11 @@ paths:
         - $ref: '#/components/parameters/token'
         - $ref: '#/components/parameters/secretidOptional'
         - $ref: '#/components/parameters/keyOptional'
+        - $ref: '#/components/parameters/keyHeader'
       responses:
         '200': { $ref: '#/components/responses/Status' }
         '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /approve.php:
     get:
       tags: [Modération]
@@ -492,6 +533,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/token'
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/keyHeader'
         - name: approved
           in: query
           description: "0 : à modérer ; 1 : approuvée (par défaut) ; 2 : refusée"
@@ -500,13 +542,18 @@ paths:
         '200': { $ref: '#/components/responses/Status' }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /acl.php:
     get:
       tags: [Modération]
       summary: Rôle associé à une clé
+      description: |
+        Avec une clé admin ou modérateur envoyée dans l'en-tête `X-Vigilo-Key` (backend ≥ 0.0.44), la réponse contient aussi
+        un laissez-passer pour afficher les photos originales (`pkey`). Trop de clés refusées depuis la même adresse : 429.
       operationId: acl
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/keyHeader'
       responses:
         '200':
           description: Rôle
@@ -520,7 +567,10 @@ paths:
                     oneOf:
                       - { type: string, example: admin }
                       - { type: boolean, example: false }
+                  photo_pass: { type: string, description: "Laissez-passer pour les photos, paramètre `pkey` (backend ≥ 0.0.44)" }
+                  photo_pass_expires: { type: integer, description: "Fin de validité du laissez-passer (timestamp Unix, 24 heures)" }
         '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
 components:
   parameters:
     scope:
@@ -545,13 +595,24 @@ components:
     key:
       name: key
       in: query
-      required: true
-      description: Clé privée d'un compte admin ou modérateur
+      description: Clé privée d'un compte admin ou modérateur (obligatoire, ici ou dans l'en-tête `X-Vigilo-Key`)
       schema: { type: string }
     keyOptional:
       name: key
       in: query
       description: Clé privée d'un compte admin ou modérateur
+      schema: { type: string }
+    keyHeader:
+      name: X-Vigilo-Key
+      in: header
+      description: |
+        Clé privée d'un compte, de préférence à `key` dans l'URL : elle n'apparaît pas dans les journaux des serveurs
+        (backend ≥ 0.0.44, prioritaire sur `key`)
+      schema: { type: string }
+    photoPass:
+      name: pkey
+      in: query
+      description: Laissez-passer pour les photos donné par `acl.php` (`photo_pass`, backend ≥ 0.0.44)
       schema: { type: string }
     secretidOptional:
       name: secretid
@@ -690,6 +751,25 @@ components:
         end_estimated: { type: integer, description: "Date de fin estimée (timestamp Unix en secondes), `0` = aucune (backend ≥ 0.0.42)" }
         distance: { type: number, description: "Distance en mètres au point `lat`/`lon` (uniquement avec `lat`/`lon`/`radius`)" }
         archived: { type: integer, description: "1 : archivée, 0 sinon (uniquement avec `archived=1`, backend ≥ 0.0.29)" }
+    Resolution:
+      type: object
+      properties:
+        status: { type: integer, enum: [1, 2, 3, 4], description: "1 : résolue ; 2 : prise en compte ; 3 : en cours ; 4 : indiquée comme résolue" }
+        time: { type: integer, description: Timestamp Unix }
+        comment: { type: string }
+        photo: { type: string, nullable: true, description: "Token pour `get_photo.php?type=resolution&token=`, `null` sans photo publique" }
+        history:
+          type: array
+          description: États successifs, du plus ancien au plus récent
+          items:
+            type: object
+            properties:
+              status: { type: integer }
+              time: { type: integer, description: Timestamp Unix }
+        observations:
+          type: array
+          description: Tokens des observations publiées de la résolution (celle demandée comprise)
+          items: { type: string }
     IssueFeatureCollection:
       type: object
       description: Réponse avec `format=geojson`

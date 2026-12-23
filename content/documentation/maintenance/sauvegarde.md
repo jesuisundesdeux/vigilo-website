@@ -14,7 +14,10 @@ Les données Vigilo sont présentes sous forme de fichiers et d'une base de donn
 Les repertoires suivants doivent être sauvegardés :
 
 * images/ : IMPORTANT ! contient les photos Vigilo
-* caches/ : moins important, contient les caches et les sauvegardes faites avant chaque mise à jour depuis l'administration
+* caches/ : moins important, contient les caches
+* vigilo-backups-…/ (hébergement mutualisé, backend ≥ 0.0.44) : les 3 dernières sauvegardes faites avant une mise à jour
+  depuis l'administration, à côté du site web quand l'hébergement le permet, sinon dans caches/updates/. Elles contiennent
+  toute la base : ne pas les rendre accessibles depuis le web. Elles ne remplacent pas une sauvegarde régulière
 * config/config.php (hébergement mutualisé) ou le fichier `.env` (Docker)
 
 ### Base de données
