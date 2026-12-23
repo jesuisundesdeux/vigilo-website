@@ -33,8 +33,10 @@ Au premier lancement, choisissez votre territoire dans la liste. Il peut être c
 1. Appuyez sur le bouton **+** jaune.
 2. Ajoutez une photo : prenez-la sur place avec **Prendre une photo**, choisissez-la dans votre galerie, collez-la (Ctrl+V) sur ordinateur, ou prenez-la dans une [vue Panoramax](#photo-depuis-une-vue-panoramax). Touchez la photo pour la modifier : crayon, flèche, cercle pour entourer, floutage d'une zone, épaisseur et couleur du trait, rotation.
 3. Vérifiez la position sur la carte : elle est reprise de la photo quand c'est possible, sinon placez le point vous-même.
-4. Choisissez la catégorie, ajoutez un commentaire court et, si besoin, une explication.
+4. Choisissez la **catégorie** du problème et le **type d'usager** concerné, ajoutez un commentaire court et, si besoin, une explication.
 5. Envoyez : l'observation sera publiée après validation par les modérateurs de l'association locale.
+
+Les **types d'usager** proposés indiquent qui est concerné par le problème : **piéton**, **cycliste** ou **VÉLI** (véhicule léger : trottinette, monoroue…). Pour un piéton, on peut préciser une situation particulière — en fauteuil roulant, aveugle ou malvoyant, avec une poussette, personne âgée. Une observation peut concerner plusieurs types à la fois, et certaines catégories ne proposent que les types pertinents (par exemple « Absence d'arceaux de stationnement » ou « Vol ou dégradation de vélo » ne concernent pas les piétons).
 
 Le bouton **Tout effacer** vide le formulaire (champs, photo et position).
 
