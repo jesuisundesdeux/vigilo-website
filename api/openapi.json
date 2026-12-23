@@ -1440,6 +1440,10 @@
       "url": "https://api.vigilo-parissaclay.mdb-idf.org"
     },
     {
+      "description": "Pays de Châteaugiron — scope 35_Chateaugiron",
+      "url": "https://pouliquen.net/vigilo"
+    },
+    {
       "description": "Périgueux Agglo — scope 24_AggloPgx",
       "url": "https://vigilo.velorution-perigourdine.fr"
     },
