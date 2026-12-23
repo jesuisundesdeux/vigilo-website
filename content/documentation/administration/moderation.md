@@ -39,6 +39,6 @@ Sur le panneau d'administration :
 * **Ajouter un compte** : rôle `moderator`, nom de la personne ; le login et le mot de passe peuvent rester vides
   (le modérateur n'utilise que sa clé), puis **Enregistrer**
 * Si la personne a généré une clé dans l'application web, la coller dans **Clé fournie par la personne**
-  (backend 0.0.30 ; 20 à 64 lettres ou chiffres) ; sinon une clé API est générée à la création : l'afficher dans la
-  liste (bouton en forme d'œil, sur un écran large) et la transmettre au modérateur par un moyen sûr
+  (backend 0.0.30 ; 20 à 64 lettres ou chiffres) ; sinon une clé API est générée à la création : la copier
+  aussitôt (elle ne s'affiche qu'une fois depuis la version 0.0.44) et la transmettre au modérateur par un moyen sûr
 * Pour retirer l'accès, régénérer la clé (l'ancienne ne fonctionne plus) ou passer le compte en `guest`

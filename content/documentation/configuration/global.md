@@ -44,8 +44,19 @@ Un message d'annonce affiché dans l'application (par exemple une maintenance pr
   [l'installation](/fr/documentation/installation/installation_dedie/#options)) ; laisser vide pour utiliser la variable
   `VIGILO_BLUR_URL`, ou pour publier les photos telles qu'envoyées. Si le serveur ne répond pas, la photo est conservée
   telle quelle : la modération reste le garde-fou.
+* **Dimensions maximales d'une photo envoyée** (facultatif, backend ≥ 0.0.44) : une photo plus grande, en mégapixels, est
+  refusée, ce qui protège la mémoire du serveur. L'application réduit déjà ses photos ; 25 convient aux autres clients
+  (0 par défaut = pas de limite)
+* **Limiter les tailles d'image servies** (facultatif, backend ≥ 0.0.44) : 150, 400, 800 ou 1 024 pixels de large
+  seulement, pour que le cache sur le disque reste petit (désactivé par défaut)
 
 ### Anti-spam
 
 * **Observations créées max. par IP et par 10 minutes** : au-delà, les créations depuis la même adresse sont refusées
   temporairement (60 par défaut, 0 = pas de limite)
+* **Photos envoyées max. par IP et par 10 minutes** (facultatif, backend ≥ 0.0.44) : de même pour les photos, sauf avec une
+  clé modérateur (0 par défaut = pas de limite)
+
+Ces limites comptent par adresse IP : derrière un reverse proxy, déclarez-le (`VIGILO_TRUSTED_PROXIES` avec Docker),
+sinon tous les visiteurs semblent avoir la même adresse. L'accueil du panneau affiche « Proxy inverse non déclaré »
+quand c'est le cas (backend ≥ 0.0.44)

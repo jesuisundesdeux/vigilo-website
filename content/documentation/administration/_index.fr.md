@@ -52,8 +52,8 @@ consultation, les problèmes) :
   version 0.0.37, les références aux observations (jeton, par exemple `431CA5EB`) ouvrent l'observation dans
   l'application web, et le détail de chaque problème montre quelques commentaires de ses observations
 * **Villes**, **Scopes**, **Catégories** : voir la [configuration](/fr/documentation/configuration/)
-* **Comptes** : création des comptes, rôle, villes des comptes citystaff, clé API, lien pour choisir son mot de passe
-  (voir [Comptes](#comptes))
+* **Comptes** : création des comptes, rôle, villes des comptes citystaff, clé API, lien pour choisir son mot de passe,
+  double authentification (voir [Comptes](#comptes))
 * **Configuration** : voir la [configuration de l'instance](/fr/documentation/configuration/global/)
 * **Webhooks** : voir [Webhooks](#webhooks)
 * **Journal** : actions privilégiées (connexions, modérations, réglages, mises à jour)
@@ -213,9 +213,18 @@ Menu **Comptes**, **Ajouter un compte** :
   (« Devenir modérateur ») et qu'elle vous a transmise ; elle devient la clé API du compte ;
 * **Villes du compte citystaff** : villes dont le compte voit les observations.
 
-Sans clé fournie, une clé API est générée à la création du compte. Elle s'affiche dans la liste sur un écran large (bouton en forme
-d'œil) et peut être régénérée : l'ancienne clé ne fonctionne alors plus. **Modifier** change le compte ; un mot de
-passe laissé vide reste inchangé.
+Sans clé fournie, une clé API est générée à la création du compte. Elle peut être régénérée : l'ancienne clé ne
+fonctionne alors plus. **Modifier** change le compte ; un mot de passe laissé vide reste inchangé.
+
+Depuis la version 0.0.44, l'instance n'enregistre qu'une **empreinte** des clés : une clé ne s'affiche **qu'une fois**, à
+sa création ou quand elle est régénérée. La copier et la transmettre à ce moment-là ; perdue, elle se remplace par une
+nouvelle. Une date de **fin de validité** peut être fixée (facultatif). Les clés existantes continuent de fonctionner
+après la mise à jour.
+
+**Double authentification** (facultatif, backend ≥ 0.0.44) : lien sous votre login, dans le panneau d'administration.
+Scanner le QR code avec une application d'authentification (FreeOTP, Aegis, Google Authenticator…), saisir le code
+affiché, puis conserver les codes de secours : ils permettent de se connecter sans le téléphone. Un administrateur peut
+la retirer du compte d'une personne qui a tout perdu, depuis la page Comptes.
 
 **Lien pour choisir son mot de passe** (backend ≥ 0.0.34, comptes admin et citystaff avec login) : cocher « Envoyer
 un lien pour choisir le mot de passe » à la création du compte (le mot de passe peut alors rester vide), ou utiliser le
