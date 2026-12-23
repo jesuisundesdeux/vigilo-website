@@ -282,7 +282,7 @@ paths:
       summary: Photo originale de l'observation
       description: |
         Photo de l'observation (ou de sa résolution avec `type=resolution`). Accessible pour les
-        observations approuvées et les résolutions, ou avec une clé admin/modérateur, ou avec un lien signé
+        observations approuvées et les résolutions (validées seulement, depuis le backend 0.0.44), ou avec une clé admin/modérateur, ou avec un lien signé
         `exp` + `sig` (variable `{{photo_full_url}}` des webhooks, backend ≥ 0.0.26) ; 403 `NOTALLOWED` sinon
         (version pixelisée : `generate_panel.php`). Pas de photo : 404 `PHOTONOTFOUND` (backend ≥ 0.0.23).
       operationId: getPhoto
@@ -423,7 +423,8 @@ paths:
         approuvée ne peut plus changer de photo sans clé admin/modérateur (403 `ALREADYAPPROVED`, backend ≥ 0.0.22).
         Si l'instance a un serveur de floutage, visages et plaques sont masqués avant l'enregistrement (en-tête
         `X-Vigilo-Blur: done`, ou `failed` : photo enregistrée telle qu'envoyée). Depuis le backend 0.0.44, l'instance peut limiter le nombre de photos par IP
-        (429 `RATELIMITED`) et leurs dimensions (400 `PHOTOTOOLARGE`).
+        (429 `RATELIMITED`) et leurs dimensions (400 `PHOTOTOOLARGE`) ; la photo
+        d'une résolution déjà traitée ne peut plus être remplacée sans clé admin/modérateur (403 `ALREADYAPPROVED`).
       operationId: addImage
       parameters:
         - $ref: '#/components/parameters/token'
@@ -487,7 +488,7 @@ paths:
               type: object
               required: [time, tokenlist]
               properties:
-                tokenlist: { type: string, description: "Tokens des observations résolues, séparés par des virgules" }
+                tokenlist: { type: string, description: "Tokens des observations résolues, séparés par des virgules (50 au plus sans clé admin/modérateur, sinon 400 `TOOMANYOBSERVATIONS`, backend ≥ 0.0.44)" }
                 comment: { type: string, maxLength: 50 }
                 time: { type: integer, description: "Timestamp Unix en millisecondes ou en secondes" }
                 version: { type: string }
