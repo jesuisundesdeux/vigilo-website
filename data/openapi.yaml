@@ -349,6 +349,8 @@ paths:
         Avec `token` et une clé admin/modérateur, modifie une observation existante. Les coordonnées doivent être
         dans le rectangle du scope. Limitation par IP (backend ≥ 0.0.22) : 429 `RATELIMITED` avec
         `Retry-After: 600` au-delà du seuil de l'instance sur 10 minutes, sauf avec une clé admin/modérateur.
+        Backend ≥ 0.0.44 : 400 `PARAMINVALID` si les coordonnées ne sont pas des nombres, si la date est antérieure à 2000
+        ou à plus d'un jour dans le futur, ou si la catégorie est inconnue.
       operationId: createIssue
       parameters:
         - $ref: '#/components/parameters/keyOptional'
@@ -372,7 +374,7 @@ paths:
                     code postal et pays retirés, ville reconnue sans tenir compte des accents ni de « St » / « Saint », ou par son
                     code postal
                 comment: { type: string, maxLength: 50, description: "Remarque courte (tronquée à 50 caractères)" }
-                explanation: { type: string }
+                explanation: { type: string, description: "Coupée à 1 000 caractères à la création (backend ≥ 0.0.44)" }
                 time: { type: integer, description: "Timestamp Unix en millisecondes (13 chiffres) ou en secondes" }
                 version: { type: string, description: Version du client }
                 scope: { type: string }
