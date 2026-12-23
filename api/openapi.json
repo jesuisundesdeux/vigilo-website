@@ -2,10 +2,17 @@
   "components": {
     "parameters": {
       "key": {
-        "description": "Clé privée d'un compte admin ou modérateur",
+        "description": "Clé privée d'un compte admin ou modérateur (obligatoire, ici ou dans l'en-tête `X-Vigilo-Key`)",
         "in": "query",
         "name": "key",
-        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "keyHeader": {
+        "description": "Clé privée d'un compte, de préférence à `key` dans l'URL : elle n'apparaît pas dans les journaux des serveurs\n(backend ≥ 0.0.44, prioritaire sur `key`)\n",
+        "in": "header",
+        "name": "X-Vigilo-Key",
         "schema": {
           "type": "string"
         }
@@ -14,6 +21,14 @@
         "description": "Clé privée d'un compte admin ou modérateur",
         "in": "query",
         "name": "key",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "photoPass": {
+        "description": "Laissez-passer pour les photos donné par `acl.php` (`photo_pass`, backend ≥ 0.0.44)",
+        "in": "query",
+        "name": "pkey",
         "schema": {
           "type": "string"
         }
@@ -347,6 +362,56 @@
         },
         "type": "object"
       },
+      "Resolution": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "history": {
+            "description": "États successifs, du plus ancien au plus récent",
+            "items": {
+              "properties": {
+                "status": {
+                  "type": "integer"
+                },
+                "time": {
+                  "description": "Timestamp Unix",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "observations": {
+            "description": "Tokens des observations publiées de la résolution (celle demandée comprise)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "photo": {
+            "description": "Token pour `get_photo.php?type=resolution\u0026token=`, `null` sans photo publique",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "1 : résolue ; 2 : prise en compte ; 3 : en cours ; 4 : indiquée comme résolue",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "type": "integer"
+          },
+          "time": {
+            "description": "Timestamp Unix",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Scope": {
         "properties": {
           "association_url": {
@@ -472,16 +537,20 @@
       "url": "https://github.com/jesuisundesdeux/vigilo-backend/blob/master/LICENSE"
     },
     "title": "API Vigilo",
-    "version": "0.0.43"
+    "version": "0.0.44"
   },
   "openapi": "3.0.3",
   "paths": {
     "/acl.php": {
       "get": {
+        "description": "Avec une clé admin ou modérateur envoyée dans l'en-tête `X-Vigilo-Key` (backend ≥ 0.0.44), la réponse contient aussi\nun laissez-passer pour afficher les photos originales (`pkey`). Trop de clés refusées depuis la même adresse : 429.\n",
         "operationId": "acl",
         "parameters": [
           {
             "$ref": "#/components/parameters/key"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "responses": {
@@ -490,6 +559,14 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "photo_pass": {
+                      "description": "Laissez-passer pour les photos, paramètre `pkey` (backend ≥ 0.0.44)",
+                      "type": "string"
+                    },
+                    "photo_pass_expires": {
+                      "description": "Fin de validité du laissez-passer (timestamp Unix, 24 heures)",
+                      "type": "integer"
+                    },
                     "role": {
                       "description": "`admin`, `moderator` ou `citystaff` ; `false` si la clé est inconnue",
                       "oneOf": [
@@ -512,6 +589,9 @@
           },
           "400": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "summary": "Rôle associé à une clé",
@@ -522,7 +602,7 @@
     },
     "/add_image.php": {
       "post": {
-        "description": "JPEG uniquement, réduit à 1024 × 1024 pixels au plus ; remplace la photo précédente. Une observation\napprouvée ne peut plus changer de photo sans clé admin/modérateur (403 `ALREADYAPPROVED`, backend ≥ 0.0.22).\nSi l'instance a un serveur de floutage, visages et plaques sont masqués avant l'enregistrement (en-tête\n`X-Vigilo-Blur: done`, ou `failed` : photo enregistrée telle qu'envoyée).\n",
+        "description": "JPEG uniquement, réduit à 1024 × 1024 pixels au plus ; remplace la photo précédente. Une observation\napprouvée ne peut plus changer de photo sans clé admin/modérateur (403 `ALREADYAPPROVED`, backend ≥ 0.0.22).\nSi l'instance a un serveur de floutage, visages et plaques sont masqués avant l'enregistrement (en-tête\n`X-Vigilo-Blur: done`, ou `failed` : photo enregistrée telle qu'envoyée). Depuis le backend 0.0.44, l'instance peut limiter le nombre de photos par IP\n(429 `RATELIMITED`) et leurs dimensions (400 `PHOTOTOOLARGE`) ; la photo\nd'une résolution déjà traitée ne peut plus être remplacée sans clé admin/modérateur (403 `ALREADYAPPROVED`).\n",
         "operationId": "addImage",
         "parameters": [
           {
@@ -570,6 +650,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "requestBody": {
@@ -616,6 +699,9 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
           "500": {
             "$ref": "#/components/responses/Error"
           }
@@ -636,6 +722,9 @@
           },
           {
             "$ref": "#/components/parameters/key"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           },
           {
             "description": "0 : à modérer ; 1 : approuvée (par défaut) ; 2 : refusée",
@@ -661,6 +750,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "summary": "Approuver ou refuser une observation",
@@ -671,11 +763,14 @@
     },
     "/create_issue.php": {
       "post": {
-        "description": "Première étape de l'ajout d'une observation, suivie de l'envoi de la photo\n([`add_image.php`](#/Contribution/addImage)). Retourne le `token` de l'observation et sa clé\nsecrète `secretid`, à conserver pour la compléter ou la supprimer.\nAvec `token` et une clé admin/modérateur, modifie une observation existante. Les coordonnées doivent être\ndans le rectangle du scope. Limitation par IP (backend ≥ 0.0.22) : 429 `RATELIMITED` avec\n`Retry-After: 600` au-delà du seuil de l'instance sur 10 minutes, sauf avec une clé admin/modérateur.\n",
+        "description": "Première étape de l'ajout d'une observation, suivie de l'envoi de la photo\n([`add_image.php`](#/Contribution/addImage)). Retourne le `token` de l'observation et sa clé\nsecrète `secretid`, à conserver pour la compléter ou la supprimer.\nAvec `token` et une clé admin/modérateur, modifie une observation existante. Les coordonnées doivent être\ndans le rectangle du scope. Limitation par IP (backend ≥ 0.0.22) : 429 `RATELIMITED` avec\n`Retry-After: 600` au-delà du seuil de l'instance sur 10 minutes, sauf avec une clé admin/modérateur.\nBackend ≥ 0.0.44 : 400 `PARAMINVALID` si les coordonnées ne sont pas des nombres, si la date est antérieure à 2000\nou à plus d'un jour dans le futur, ou si la catégorie est inconnue.\n",
         "operationId": "createIssue",
         "parameters": [
           {
             "$ref": "#/components/parameters/keyOptional"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "requestBody": {
@@ -717,6 +812,7 @@
                     "type": "integer"
                   },
                   "explanation": {
+                    "description": "Coupée à 1 000 caractères à la création (backend ≥ 0.0.44)",
                     "type": "string"
                   },
                   "scope": {
@@ -809,6 +905,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/keyOptional"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "requestBody": {
@@ -825,7 +924,7 @@
                     "type": "integer"
                   },
                   "tokenlist": {
-                    "description": "Tokens des observations résolues, séparés par des virgules",
+                    "description": "Tokens des observations résolues, séparés par des virgules (50 au plus sans clé admin/modérateur, sinon 400 `TOOMANYOBSERVATIONS`, backend ≥ 0.0.44)",
                     "type": "string"
                   },
                   "version": {
@@ -891,6 +990,9 @@
           },
           {
             "$ref": "#/components/parameters/keyOptional"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "responses": {
@@ -898,6 +1000,9 @@
             "$ref": "#/components/responses/Status"
           },
           "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
             "$ref": "#/components/responses/Error"
           }
         },
@@ -928,6 +1033,12 @@
           },
           {
             "$ref": "#/components/parameters/keyOptional"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
+          },
+          {
+            "$ref": "#/components/parameters/photoPass"
           },
           {
             "$ref": "#/components/parameters/secretidOptional"
@@ -1222,6 +1333,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
           }
         ],
         "responses": {
@@ -1259,7 +1373,7 @@
     },
     "/get_photo.php": {
       "get": {
-        "description": "Photo de l'observation (ou de sa résolution avec `type=resolution`). Accessible pour les\nobservations approuvées et les résolutions, ou avec une clé admin/modérateur, ou avec un lien signé\n`exp` + `sig` (variable `{{photo_full_url}}` des webhooks, backend ≥ 0.0.26) ; 403 `NOTALLOWED` sinon\n(version pixelisée : `generate_panel.php`). Pas de photo : 404 `PHOTONOTFOUND` (backend ≥ 0.0.23).\n",
+        "description": "Photo de l'observation (ou de sa résolution avec `type=resolution`). Accessible pour les\nobservations approuvées et les résolutions (validées seulement, depuis le backend 0.0.44), ou avec une clé admin/modérateur, ou avec un lien signé\n`exp` + `sig` (variable `{{photo_full_url}}` des webhooks, backend ≥ 0.0.26) ; 403 `NOTALLOWED` sinon\n(version pixelisée : `generate_panel.php`). Pas de photo : 404 `PHOTONOTFOUND` (backend ≥ 0.0.23).\n",
         "operationId": "getPhoto",
         "parameters": [
           {
@@ -1280,6 +1394,12 @@
           },
           {
             "$ref": "#/components/parameters/keyOptional"
+          },
+          {
+            "$ref": "#/components/parameters/keyHeader"
+          },
+          {
+            "$ref": "#/components/parameters/photoPass"
           },
           {
             "description": "Lien signé : date d'expiration (timestamp Unix), avec `sig` (backend ≥ 0.0.26)",
@@ -1322,6 +1442,51 @@
           }
         },
         "summary": "Photo originale de l'observation",
+        "tags": [
+          "Observations"
+        ]
+      }
+    },
+    "/get_resolutions.php": {
+      "get": {
+        "description": "Résolutions d'une observation publiée, la plus avancée d'abord, avec l'historique des états et les autres\nobservations concernées (backend ≥ 0.0.44). La photo n'est indiquée qu'une fois la résolution validée (statut 1) ;\nle commentaire est vide pour une résolution seulement indiquée comme résolue (statut 4). Observation inconnue ou\nnon publiée : 404 `TOKENNOTFOUND`.\n",
+        "operationId": "getResolutions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "resolutions": {
+                      "items": {
+                        "$ref": "#/components/schemas/Resolution"
+                      },
+                      "type": "array"
+                    },
+                    "token": {
+                      "example": "4F2A9C1B",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Résolutions de l'observation (liste vide s'il n'y en a pas)"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Suivi des résolutions d'une observation",
         "tags": [
           "Observations"
         ]
@@ -1430,6 +1595,10 @@
     {
       "description": "Laval  — scope 53_laval",
       "url": "https://vigilo.placeauvelo.org"
+    },
+    {
+      "description": "Lorient Agglo — scope 56_lorient",
+      "url": "https://vigilo.claav.fr"
     },
     {
       "description": "Nantes Métropole — scope 44_nantesmetropole",
