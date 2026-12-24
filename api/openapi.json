@@ -1577,10 +1577,6 @@
   },
   "servers": [
     {
-      "description": "Aix Marseille Provence Metropole — scope 13_aixmarseillemetro",
-      "url": "https://vigilo.velosenville.org"
-    },
-    {
       "description": "Evian-les-Bains — scope 74_Evian",
       "url": "https://www.modouce.fr/vigilo"
     },
