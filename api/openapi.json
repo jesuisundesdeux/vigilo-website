@@ -1577,6 +1577,10 @@
   },
   "servers": [
     {
+      "description": "Aix Marseille Provence Metropole — scope 13_aixmarseillemetro",
+      "url": "https://vigilo.velosenville.org"
+    },
+    {
       "description": "Evian-les-Bains — scope 74_Evian",
       "url": "https://www.modouce.fr/vigilo"
     },
@@ -1603,10 +1607,6 @@
     {
       "description": "Paris Saclay — scope 91_parissaclay",
       "url": "https://api.vigilo-parissaclay.mdb-idf.org"
-    },
-    {
-      "description": "Pays de Châteaugiron — scope 35_Chateaugiron",
-      "url": "https://pouliquen.net/vigilo"
     },
     {
       "description": "Périgueux Agglo — scope 24_AggloPgx",
