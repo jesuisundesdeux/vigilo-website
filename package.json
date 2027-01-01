@@ -9,7 +9,7 @@
     "serve": "npm run data && hugo server"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/inter": "^6.0.1",
     "leaflet": "^1.9.4",
     "swagger-ui-dist": "^5.36.0"
   }
